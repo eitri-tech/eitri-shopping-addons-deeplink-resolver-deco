@@ -200,7 +200,10 @@ const resolveGeneric = async (deeplink, params) => {
 
 	if (/^account(?:\/.*)?$/i.test(deeplink)) {
 		const viewName = deeplink.split('account/')[1]
+		// Repassa os parâmetros do link para a tela (ex.: `at` do preview do Studio);
+		// `route` vem por último para um parâmetro não trocar a tela aberta
 		openEitriApp('account', {
+			...Object.fromEntries(new URLSearchParams(params)),
 			route: viewName || ''
 		})
 		return true

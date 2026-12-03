@@ -5,9 +5,9 @@ module.exports = {
   "eitri-luminus": "2.22.6",
   "eitri-bifrost": "6.0.0",
   "eitri-commons": "2.2.1",
-  version: "1.5.0",
+  version: "1.5.1",
   messageVersion:
-    "feat: grava o referrer do deeplink no UTMi Part igual ao site",
+    "fix: deeplink account/ repassa os parâmetros do link para a tela",
   id: "b0119535-e179-4459-aca0-4d49c4aa7661",
   "eitri-app-dependencies": {
     "eitri-shopping-vtex-shared": {

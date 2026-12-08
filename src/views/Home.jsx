@@ -6,6 +6,9 @@ import { resolveUriDeeplinkScheme } from '../services/UriDeeplinkSchemeResolver'
 import { closeEitriApp } from '@/services/NavigationService'
 import { nextUtmParams, organicCampaignDetails, sanitizeUtmParams } from '../services/UtmService'
 
+const ORGANIC_CAMPAIGN_DELAY_MS = 600
+const wait = ms => new Promise(resolve => setTimeout(resolve, ms))
+
 export default function Home(props) {
 	useEffect(() => {
 		startHome()
@@ -114,17 +117,22 @@ export default function Home(props) {
 	const resolveUtmParams = async queryParams => {
 		const [referrer, stored] = await Promise.all([getDeeplinkReferrer(), Vtex.customer.getUtmParams()])
 		const params = nextUtmParams({ queryString: queryParams, referrer, stored: stored || {} })
+		const campaign = organicCampaignDetails({ queryString: queryParams, referrer })
 		try {
 			if (params) await saveUtmParams(params)
 		} finally {
-			logOrganicCampaign(organicCampaignDetails({ queryString: queryParams, referrer }))
+			// O saveUtmParams avisa as abas pelo EventBus e cada uma manda o
+			// campaign_details do vtex-shared (só com "ipart") logo em seguida.
+			// O nosso precisa chegar depois deles, e o webview do resolver some
+			// ao navegar (replace), então a espera é aqui, antes de navegar. Só
+			// acontece na entrada orgânica que gravou algo (a primeira).
+			if (campaign && params) await wait(ORGANIC_CAMPAIGN_DELAY_MS)
+			logOrganicCampaign(campaign)
 		}
 	}
 
 	// Entrada orgânica (sem UTM/gclid) informada ao GA4 como campanha da sessão;
 	// o utmi_part sozinho não é lido pelo Firebase e a sessão cairia em (direct).
-	// Vai depois do saveUtmParams: ele dispara o campaign_details do vtex-shared
-	// (só com "ipart"), e este precisa ser o último da sessão.
 	const logOrganicCampaign = campaign => {
 		if (!campaign) return
 		Promise.resolve()

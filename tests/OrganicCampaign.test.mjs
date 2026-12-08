@@ -49,3 +49,24 @@ test("google.<outro domínio> não passa por Google", () => {
   assert.equal(organicCampaignDetails({ referrer: "https://google.evil.com/" }).medium, "referral");
   assert.equal(organicCampaignDetails({ referrer: "https://www.google.co.uk/" }).source, "google");
 });
+
+test("páginas de terceiros em *.google.com ficam como referral", () => {
+  assert.deepEqual(organicCampaignDetails({ referrer: "https://sites.google.com/view/x" }), {
+    source: "sites.google.com",
+    medium: "referral",
+    campaign: "(referral)",
+  });
+  assert.equal(organicCampaignDetails({ referrer: "https://google.com/" }).source, "google");
+});
+
+test("Yahoo Japão conta como buscador", () => {
+  assert.equal(organicCampaignDetails({ referrer: "https://search.yahoo.co.jp/" }).medium, "organic");
+});
+
+test("rede social vira <host> / referral (GA4 classifica como Organic Social pelo source)", () => {
+  assert.deepEqual(organicCampaignDetails({ referrer: "https://l.instagram.com/" }), {
+    source: "l.instagram.com",
+    medium: "referral",
+    campaign: "(referral)",
+  });
+});

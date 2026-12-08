@@ -96,12 +96,18 @@ export const nextUtmParams = ({ queryString, referrer, stored = {} }) => {
 // é lido pelo GA4 (o campaign_details que o vtex-shared manda leva só "ipart" e
 // o SDK descarta). Sem isso a entrada orgânica cai como (direct) / (none).
 // Mesma regra do GA4 na web: buscador → <buscador> / organic; outro site →
-// <host> / referral. Vale só para a entrada atual e só quando ela não traz
-// campanha (UTM, gclid ou gbraid), que o Firebase já atribui sozinho.
+// <host> / referral (rede social também: o GA4 classifica como Organic Social
+// pelo source, igual na web). Vale só para a entrada atual e só quando ela não
+// traz campanha (UTM, gclid ou gbraid), que o Firebase já atribui sozinho.
+// Diferença intencional em relação à VTEX: se há campanha guardada (30 dias),
+// o pedido na VTEX mantém essas UTMs, mas a sessão no GA4 é desta entrada; o
+// GA4 atribui por sessão e a VTEX pela janela de 30 dias.
 const SEARCH_ENGINES = [
-	['google', /(^|\.)google\.(com|[a-z]{2}|com?\.[a-z]{2})$/],
+	// Só a busca (google.<tld> e www.google.<tld>); sites.google.com,
+	// docs.google.com etc. são páginas de terceiros e ficam como referral.
+	['google', /^(www\.)?google\.(com|[a-z]{2}|com?\.[a-z]{2})$/],
 	['bing', /(^|\.)bing\.com$/],
-	['yahoo', /(^|\.)yahoo\.com$/],
+	['yahoo', /(^|\.)yahoo\.(com|co\.jp)$/],
 	['duckduckgo', /(^|\.)duckduckgo\.com$/],
 	['ecosia', /(^|\.)ecosia\.org$/],
 	['yandex', /(^|\.)yandex\.(com|ru)$/],

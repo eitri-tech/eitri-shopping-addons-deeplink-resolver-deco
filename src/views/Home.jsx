@@ -4,7 +4,7 @@ import { deeplinkActionsExecutor } from '../services/NotificationDeepLinkService
 import { resolveDeeplinkPath } from '../services/DeeplinkResolver'
 import { resolveUriDeeplinkScheme } from '../services/UriDeeplinkSchemeResolver'
 import { closeEitriApp } from '@/services/NavigationService'
-import { nextUtmParams, sanitizeUtmParams } from '../services/UtmService'
+import { nextUtmParams, organicCampaignDetails, sanitizeUtmParams } from '../services/UtmService'
 
 export default function Home(props) {
 	useEffect(() => {
@@ -114,7 +114,22 @@ export default function Home(props) {
 	const resolveUtmParams = async queryParams => {
 		const [referrer, stored] = await Promise.all([getDeeplinkReferrer(), Vtex.customer.getUtmParams()])
 		const params = nextUtmParams({ queryString: queryParams, referrer, stored: stored || {} })
-		if (params) await saveUtmParams(params)
+		try {
+			if (params) await saveUtmParams(params)
+		} finally {
+			logOrganicCampaign(organicCampaignDetails({ queryString: queryParams, referrer }))
+		}
+	}
+
+	// Entrada orgânica (sem UTM/gclid) informada ao GA4 como campanha da sessão;
+	// o utmi_part sozinho não é lido pelo Firebase e a sessão cairia em (direct).
+	// Vai depois do saveUtmParams: ele dispara o campaign_details do vtex-shared
+	// (só com "ipart"), e este precisa ser o último da sessão.
+	const logOrganicCampaign = campaign => {
+		if (!campaign) return
+		Promise.resolve()
+			.then(() => Eitri.exposedApis.fb.logEvent({ eventName: 'campaign_details', data: campaign }))
+			.catch(e => console.error('Erro ao enviar a origem orgânica ao GA4', e))
 	}
 
 	// Referrer da abertura do link, exposto pelo app nativo a partir da 1.2.1.

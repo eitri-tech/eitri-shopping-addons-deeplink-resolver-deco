@@ -89,3 +89,36 @@ export const nextUtmParams = ({ queryString, referrer, stored = {} }) => {
 	// saveAt e estenderia a campanha antiga por mais 30 dias (crmback ⟵ google).
 	return part
 }
+
+// ---------------------------------------------------------------------------
+// Origem → campanha do GA4 (Firebase campaign_details)
+// O Firebase só reconhece campanha quando o link tem UTM/gclid; o utmi_part não
+// é lido pelo GA4 (o campaign_details que o vtex-shared manda leva só "ipart" e
+// o SDK descarta). Sem isso a entrada orgânica cai como (direct) / (none).
+// Mesma regra do GA4 na web: buscador → <buscador> / organic; outro site →
+// <host> / referral. Vale só para a entrada atual e só quando ela não traz
+// campanha (UTM, gclid ou gbraid), que o Firebase já atribui sozinho.
+const SEARCH_ENGINES = [
+	['google', /(^|\.)google\.(com|[a-z]{2}|com?\.[a-z]{2})$/],
+	['bing', /(^|\.)bing\.com$/],
+	['yahoo', /(^|\.)yahoo\.com$/],
+	['duckduckgo', /(^|\.)duckduckgo\.com$/],
+	['ecosia', /(^|\.)ecosia\.org$/],
+	['yandex', /(^|\.)yandex\.(com|ru)$/],
+	['baidu', /(^|\.)baidu\.com$/],
+	['brave', /^search\.brave\.com$/]
+]
+
+export const organicCampaignDetails = ({ queryString, referrer }) => {
+	const params = new URLSearchParams((queryString || '').split('#')[0])
+	const hasCampaign = CAMPAIGN_ENTRY_KEYS.some(key => params.get(key)) || Object.keys(extractUtmParams(queryString)).length > 0
+	if (hasCampaign) return null
+
+	const origin = normalizeReferrer(referrer)
+	if (!isExternalOrigin(origin)) return null
+
+	const hostname = new URL(origin).hostname.toLowerCase()
+	const engine = SEARCH_ENGINES.find(([, pattern]) => pattern.test(hostname))
+	if (engine) return { source: engine[0], medium: 'organic', campaign: '(organic)' }
+	return { source: hostname.replace(/^www\./, ''), medium: 'referral', campaign: '(referral)' }
+}

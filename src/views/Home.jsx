@@ -118,15 +118,17 @@ export default function Home(props) {
 		const [referrer, stored] = await Promise.all([getDeeplinkReferrer(), Vtex.customer.getUtmParams()])
 		const params = nextUtmParams({ queryString: queryParams, referrer, stored: stored || {} })
 		const campaign = organicCampaignDetails({ queryString: queryParams, referrer })
+		let saved = false
 		try {
-			if (params) await saveUtmParams(params)
+			if (params) saved = Boolean(await saveUtmParams(params))
 		} finally {
 			// O saveUtmParams avisa as abas pelo EventBus e cada uma manda o
 			// campaign_details do vtex-shared (só com "ipart") logo em seguida.
 			// O nosso precisa chegar depois deles, e o webview do resolver some
 			// ao navegar (replace), então a espera é aqui, antes de navegar. Só
-			// acontece na entrada orgânica que gravou algo (a primeira).
-			if (campaign && params) await wait(ORGANIC_CAMPAIGN_DELAY_MS)
+			// acontece na entrada orgânica que gravou algo (a primeira); se o
+			// save falhou não houve broadcast e não há o que esperar.
+			if (campaign && saved) await wait(ORGANIC_CAMPAIGN_DELAY_MS)
 			logOrganicCampaign(campaign)
 		}
 	}

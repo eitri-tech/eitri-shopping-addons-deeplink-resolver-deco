@@ -4,7 +4,7 @@ import { deeplinkActionsExecutor } from '../services/NotificationDeepLinkService
 import { resolveDeeplinkPath } from '../services/DeeplinkResolver'
 import { resolveUriDeeplinkScheme } from '../services/UriDeeplinkSchemeResolver'
 import { closeEitriApp } from '@/services/NavigationService'
-import { nextUtmParams, organicCampaignDetails, sanitizeUtmParams } from '../services/UtmService'
+import { nextUtmParams, organicCampaignDetails } from '../services/UtmService'
 
 const ORGANIC_CAMPAIGN_DELAY_MS = 600
 const wait = ms => new Promise(resolve => setTimeout(resolve, ms))
@@ -43,9 +43,20 @@ export default function Home(props) {
 		}
 	}
 
+	// Push/ação (action + value): UTMs vêm nos parâmetros de inicialização. Passa
+	// pela mesma regra last click dos links (zera o que a campanha nova não traz).
+	// Sem referrer: push não é visita vinda de site, e o referrer do processo
+	// pode ser de um link antigo.
 	async function resolveDeeplinkUtmParams(startParams) {
-		const utmParams = Object.fromEntries(Object.entries(startParams).filter(([key]) => key.includes('utm')))
-		await saveUtmParams(sanitizeUtmParams(utmParams))
+		const queryString = new URLSearchParams(
+			Object.entries(startParams)
+				.filter(([key]) => key.startsWith('utm_') || key.startsWith('utmi_'))
+				.map(([key, value]) => [key, String(value)])
+		).toString()
+		if (!queryString) return
+		const stored = (await Vtex.customer.getUtmParams()) || {}
+		const params = nextUtmParams({ queryString, referrer: null, stored })
+		if (params) await saveUtmParams(params)
 	}
 
 	function processParams(input) {

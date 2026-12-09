@@ -30,17 +30,26 @@ export const extractUtmParams = queryString => {
 }
 
 // ---------------------------------------------------------------------------
-// Origem (referrer) → UTMi Part, com a mesma regra do site
-// (deco-sites/montecarlo-tanstack, src/sdk/originAttribution.ts):
-// - só vale origem http(s) externa; montecarlo.com.br e subdomínios são internos;
-// - entrada por campanha (utm_source, gclid ou gbraid) descarta a origem
-//   guardada e recalcula a partir do referrer dessa entrada;
-// - fora isso, a origem guardada e ainda válida é preservada (first-touch);
+// Atribuição last click (definido com o time de SEO/Mídia, 12/2026): cada
+// entrada nova substitui a anterior. Entrada = link com utm_source, gclid ou
+// gbraid, ou referrer externo (Google orgânico, Instagram...). Abertura direta
+// ou link interno não apaga o que está guardado.
+// - origem só vale http(s) externa; montecarlo.com.br e subdomínios são internos;
+// - utmi_part = referrer desta entrada (ou null);
+// - utm_source/medium/campaign que a entrada não traz vão como null explícito:
+//   o vtex-shared monta o marketingData com {...Vtex.configs.segments, ...UTMs
+//   guardadas}, e os segments (sessão VTEX) ainda têm a campanha anterior. Só
+//   omitir a chave deixava o pedido com o utmSource do clique antigo (medido no
+//   emulador: push guardado + Google orgânico → utmSource=push_app);
 // - a validade de 30 dias vem do getUtmParams do vtex-shared (saveAt).
+// Mesma regra da Home do app para a home do site, que não passa por aqui
+// (eitri-shopping-monte-carlo, shared DeeplinkOriginService).
 // Grava como utmi_part: o vtex-shared guarda como utm_ipart e manda utmIpart no
 // marketingData; a VTEX não diferencia maiúsculas e o último campo vence, então
 // vira utmiPart no pedido (testado na API de checkout).
 const CAMPAIGN_ENTRY_KEYS = ['utm_source', 'gclid', 'gbraid']
+const CAMPAIGN_KEYS = ['utm_source', 'utm_medium', 'utm_campaign']
+const CLEARED_CAMPAIGN = Object.fromEntries(CAMPAIGN_KEYS.map(key => [key, null]))
 
 export const isExternalOrigin = url => {
 	if (!url) return false
@@ -67,27 +76,35 @@ export const normalizeReferrer = value => {
 	}
 }
 
+// Já guardado exatamente assim: mesma origem, campanha zerada com null
+// explícito (só a chave ausente não basta, ver acima) e nada além disso.
+const STORED_KEYS = ['utm_ipart', ...CAMPAIGN_KEYS]
+const isAlreadyStored = (next, stored) =>
+	stored.utm_ipart === next.utmi_part &&
+	CAMPAIGN_KEYS.every(key => stored[key] === next[key]) &&
+	!Object.entries(stored).some(([key, value]) => !STORED_KEYS.includes(key) && value)
+
 // Devolve o que salvar no storage de UTMs, ou null quando nada muda.
 export const nextUtmParams = ({ queryString, referrer, stored = {} }) => {
 	const utm = extractUtmParams(queryString)
 	const params = new URLSearchParams((queryString || '').split('#')[0])
 	const isCampaignEntry = CAMPAIGN_ENTRY_KEYS.some(key => params.get(key))
-	const storedPart = stored.utm_ipart ?? null
 	const origin = normalizeReferrer(referrer)
+	const externalOrigin = isExternalOrigin(origin) ? origin : null
+	const hasUtm = Object.keys(utm).length > 0
 
-	const utmiPart =
-		!isCampaignEntry && isExternalOrigin(storedPart) ? storedPart : isExternalOrigin(origin) ? origin : null
-
-	// utmi_part só entra quando há origem ou é preciso limpar uma guardada: a
-	// chave sobra no marketingData e, enquanto existir, faz o vtex-shared
-	// reenviar o attachment a cada carga do carrinho.
-	const part = utmiPart || storedPart ? { utmi_part: utmiPart } : {}
-
-	if (Object.keys(utm).length) return { ...utm, ...part }
-	if (utmiPart === storedPart) return null
-	// Sem UTM no link, grava só a origem: regravar as UTMs guardadas renovaria o
-	// saveAt e estenderia a campanha antiga por mais 30 dias (crmback ⟵ google).
-	return part
+	if (isCampaignEntry || externalOrigin) {
+		const next = { ...CLEARED_CAMPAIGN, ...utm, utmi_part: externalOrigin }
+		// Entrada orgânica igual à guardada (ex.: voltar pelo mesmo resultado do
+		// Google): não regrava. Com campanha sempre grava, o que renova a janela.
+		if (!isCampaignEntry && !hasUtm && isAlreadyStored(next, stored)) return null
+		return next
+	}
+	// Sem clique novo, mas com utm*/utmi* no link (link interno, ex.: código de
+	// vendedor): mescla, sem apagar a campanha guardada (igual o site).
+	if (hasUtm) return { ...stored, ...utm }
+	// Direta/interna sem nada: não apaga nem renova.
+	return null
 }
 
 // ---------------------------------------------------------------------------
@@ -99,9 +116,8 @@ export const nextUtmParams = ({ queryString, referrer, stored = {} }) => {
 // <host> / referral (rede social também: o GA4 classifica como Organic Social
 // pelo source, igual na web). Vale só para a entrada atual e só quando ela não
 // traz campanha (UTM, gclid ou gbraid), que o Firebase já atribui sozinho.
-// Diferença intencional em relação à VTEX: se há campanha guardada (30 dias),
-// o pedido na VTEX mantém essas UTMs, mas a sessão no GA4 é desta entrada; o
-// GA4 atribui por sessão e a VTEX pela janela de 30 dias.
+// Na VTEX a entrada orgânica também substitui a campanha guardada (last click,
+// nextUtmParams); o GA4 atribui por sessão.
 const SEARCH_ENGINES = [
 	// Só a busca (google.<tld> e www.google.<tld>); sites.google.com,
 	// docs.google.com etc. são páginas de terceiros e ficam como referral.

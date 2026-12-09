@@ -5,7 +5,7 @@ module.exports = {
   "eitri-luminus": "2.22.6",
   "eitri-bifrost": "6.0.0",
   "eitri-commons": "2.2.1",
-  version: "1.6.2",
+  version: "1.6.3",
   messageVersion:
     "fix: não espera a campanha orgânica quando o save das UTMs falha",
   id: "b0119535-e179-4459-aca0-4d49c4aa7661",

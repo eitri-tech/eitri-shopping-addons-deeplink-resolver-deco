@@ -79,7 +79,9 @@ export const resolveAppSiteScheme = (deeplink, params) => {
 }
 
 // Último recurso do esquema: um path sem prefixo conhecido (ex.: `app://lancamentos`) é página do site.
+// Vem antes do resolveCmsLandingPage: nesses apps as landing pages são páginas do site, não do CMS da VTEX.
 export const resolveAppSiteFallback = (deeplink, params) => {
-	if (!appRendersSitePages()) return false
+	// `app://?utm_source=x` chega com a query no lugar do path: não é página.
+	if (!appRendersSitePages() || typeof deeplink !== 'string' || deeplink.includes('=')) return false
 	return openAppSitePath(deeplink, params)
 }

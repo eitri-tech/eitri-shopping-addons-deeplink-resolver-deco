@@ -109,3 +109,9 @@ test("filtro JSON inválido é ignorado", () => {
   assert.equal(siteListingQuery("filter=5454&order=OrderByPriceASC"), "order=OrderByPriceASC");
   assert.equal(siteListingQuery(""), "");
 });
+
+test("link só com query (sem path) não vira página", async () => {
+  await resolveUriDeeplinkScheme("loja://?utm_source=push");
+  // nenhuma tela aberta: o pipeline segue e fecha o resolver (closeEitriApp)
+  assert.deepEqual(calls, [["noop"]]);
+});

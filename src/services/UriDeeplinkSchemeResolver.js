@@ -3,6 +3,7 @@ import { openBrowser, openEitriApp, openProduct, openLandingPage, closeEitriApp 
 import Eitri from 'eitri-bifrost'
 import { resolveDeeplinkFromRemoteConfig, landingPageExistsInCms } from './DeeplinkResolver'
 import { delay } from './UtilService'
+import { resolveAppSiteFallback, resolveAppSiteScheme } from './AppSitePages'
 
 // Parâmetros opcionais de vitrine, aceitos em collection e category:
 // - title=<texto>: título da tela (sem ele a vitrine abre com o título padrão)
@@ -236,12 +237,14 @@ export const resolveUriDeeplinkScheme = async deeplink => {
 		resolveGeneric,
 		resolveDeeplinkFromRemoteConfig,
 		resolveDeeplinkToProduct,
+		resolveAppSiteScheme,
 		resolveCollection,
 		resolveCatalog,
 		resolveCategory,
 		resolveWebView,
 		resolveSearch,
 		resolveLandingPage,
+		resolveAppSiteFallback,
 		resolveCmsLandingPage
 	]
 

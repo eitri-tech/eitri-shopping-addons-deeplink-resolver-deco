@@ -11,6 +11,7 @@ import {
 } from './NavigationService'
 import { delay } from './UtilService'
 import { resolveDeeplinkFromSitePages } from './SitePageResolver'
+import { resolveDeeplinkToAppSitePage } from './AppSitePages'
 
 const resolveDeeplinkRoot = deeplink => {
 	console.log('resolveDeeplinkRoot')
@@ -227,6 +228,7 @@ export const resolveDeeplinkPath = async deeplink => {
 		resolveDeeplinkRoot,
 		resolveDeeplinkToProduct,
 		resolveDeeplinkFromRemoteConfig,
+		resolveDeeplinkToAppSitePage,
 		resolveDeeplinkFromSitePages,
 		resolveDeeplinkLandingPage,
 		resolveDeeplinkToProductCatalog,

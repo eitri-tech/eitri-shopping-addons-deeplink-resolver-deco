@@ -1,5 +1,12 @@
 import Eitri from 'eitri-bifrost'
 import { closeEitriApp, navigateHome, navigateSearch, navigateToCategory, openProductBySlug } from './NavigationService'
+import { appRendersSitePages, openAppSitePath } from './AppSitePages'
+
+// `value` da ação category: path do site, com a query (`?`) ou os parâmetros extras da push (`&`).
+const openCategoryAsSitePage = value => {
+	const [path, ...query] = String(value || '').split(/[?&]/)
+	return openAppSitePath(path, query.join('&'))
+}
 
 export const deeplinkActionsExecutor = content => {
 	if (!content || !content.action) {
@@ -18,7 +25,7 @@ export const deeplinkActionsExecutor = content => {
 				navigateHome(value, title, 'productClusterIds')
 				break
 			case 'category':
-				navigateToCategory(value, title)
+				if (!appRendersSitePages() || !openCategoryAsSitePage(value)) navigateToCategory(value, title)
 				break
 			case 'brand':
 				navigateHome(value, title, 'brand')

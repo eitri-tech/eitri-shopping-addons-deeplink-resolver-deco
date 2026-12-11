@@ -87,6 +87,34 @@ Abrir o app de carrinho com um orderForm (carrinho compartilhado do Sales App, `
 { "type": "cart", "orderFormId": "e00c1ee2d94a4bad9ef19d03f1444b47" }
 ```
 
+## Apps que renderizam as páginas do site (`sitePages: "app"`)
+
+Em apps Deco v8 a home lê a release do Studio e abre qualquer path do site: página, PDP, busca, conta, carrinho ou, sem tela equivalente, o navegador in-app. Para esses apps o resolver não precisa descobrir a vitrine nem consultar a Lambda: entrega a URL do site para a home.
+
+```json
+{
+  "deeplinkResolver": {
+    "slug": "eitri-shopping-addons-deeplink-resolver-deco",
+    "sitePages": "app"
+  }
+}
+```
+
+A origem vem de `providerInfo.host` (ou `domain`). A home recebe `initParams.deeplink` com a URL completa, como numa entrada do `deeplinkMap` sem params.
+
+| Entrada | Vai para a home como |
+|---|---|
+| `https://www.loja.com.br/<path>?<query>` (domínio da loja) | a própria URL |
+| `app://category/<path>?filters={"cor":"preta"}&order=OrderByPriceASC` | `/<path>?filter.cor=preta&order=OrderByPriceASC` |
+| `app://landingpage/<nome>` | `/<nome>` |
+| `app://<path>` sem prefixo conhecido | `/<path>` |
+| push `action=category`, `value=<path>` | `/<path>` com a query e os parâmetros extras da push |
+
+- `filter`/`filters` em JSON (formato da doc da Eitri) viram `filter.<chave>`; um valor em array repete a chave. `filter.<chave>`, `order`/`O`/`sort` e UTMs seguem como estão; `title` sai.
+- Continuam iguais: raiz, produto (`/p` e `product/...`), `deeplinkMap` (exceções como `forceWeb`, que segue antes), `collection`, `catalog`, `search`, `webview`, `home`, `cart` e `account`. Links de outros domínios seguem para o navegador.
+- Quem decide a tela é o app: ordenação, filtros e páginas sem tela nativa dependem dele (no app da New Balance, `docs/deeplinks.md`).
+- Sem a chave, nenhum passo muda.
+
 ## Testes
 
 `node --test tests/*.test.mjs` (Node >= 22.15). Cobrem o contrato do `pageResolverUrl` acima: os pacotes do Eitri viram stubs, então rodam fora do app.

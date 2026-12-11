@@ -17,10 +17,14 @@ const STUBS = {
     "const { openEitriApp, noop } = globalThis.__stubs; export { openEitriApp }; export const openBrowser = noop, openProduct = noop, openLandingPage = noop, closeEitriApp = noop;",
   "./DeeplinkResolver": "export const resolveDeeplinkFromRemoteConfig = async () => false, landingPageExistsInCms = async () => false;",
   "./UtilService": "export const delay = async () => {};",
+  "eitri-shopping-vtex-shared": "export const App = { configs: {} };",
 };
 registerHooks({
   resolve: (specifier, context, next) =>
-    specifier in STUBS ? { url: `stub:${specifier}`, shortCircuit: true } : next(specifier, context),
+    specifier in STUBS
+      ? { url: `stub:${specifier}`, shortCircuit: true }
+      : // imports relativos sem extensão (como o bundler da Eitri resolve)
+        next(/^\.\.?\//.test(specifier) && !/\.\w+$/.test(specifier) ? `${specifier}.js` : specifier, context),
   load: (url, context, next) =>
     url.startsWith("stub:") ? { format: "module", source: STUBS[url.slice(5)], shortCircuit: true } : next(url, context),
 });

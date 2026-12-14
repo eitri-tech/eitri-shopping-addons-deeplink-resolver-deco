@@ -57,6 +57,10 @@ const resolveDeeplinkToProductCatalog = deeplink => {
 	const host = App?.configs?.providerInfo?.host || App?.configs?.providerInfo?.domain // domain is deprecated
 	const domain = host?.replace(/^https?:\/\//, "")?.replace(/^www\./, "")?.replace(/\/$/, "")
 
+	// Links de outro domínio (instagram.com, um parceiro) não são vitrines da loja: seguem para o navegador.
+	const linkHost = deeplink.split(/[/?#]/)[0].toLowerCase()
+	if (linkHost.includes('.') && (!domain || linkHost !== domain.toLowerCase())) return false
+
 	const [baseUrl, queryParams] = deeplink.split('?')
 
 	try {

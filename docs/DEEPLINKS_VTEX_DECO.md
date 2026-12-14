@@ -162,7 +162,7 @@ Onde:
 
 > Faça uri encode na URL. Exemplo: `https://www.mywebsite.com.br/terms` deve ser passado como `https%3A%2F%2Fwww.mywebsite.com.br%2Fterms`.
 
-> INFO: URL de outro domínio abre no browser. Para forçar uma página do próprio site a abrir no browser, use `forceWeb` no `deeplinkMap`.
+> INFO: para abrir um site externo, use sempre `webview/`. A URL de outro domínio enviada direto só abre no browser a partir da versão 1.7.0 do addon; até lá ela vira uma vitrine vazia. Para forçar uma página do próprio site a abrir no browser, use `forceWeb` no `deeplinkMap`.
 
 Exemplos:
 
@@ -355,7 +355,7 @@ URL do site (`https://...`):
 6. Com `pageResolverUrl`: vitrine configurada na página do site, redirecionamentos e carrinho compartilhado.
 7. Landing page do CMS da VTEX com aquele nome.
 8. Sem nada acima: cada trecho do caminho vira um nível de categoria.
-9. URL de outro domínio abre no browser.
+9. URL de outro domínio abre no browser (a partir da 1.7.0).
 
 Prefixo (`prefixo://...`):
 

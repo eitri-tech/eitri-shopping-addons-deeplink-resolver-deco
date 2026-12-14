@@ -35,7 +35,8 @@ const jsonFilters = value => {
 // estão; `title` sai (a página do site tem o próprio título).
 export const siteListingQuery = params => {
 	const output = new URLSearchParams()
-	for (const [key, value] of new URLSearchParams(params || '').entries()) {
+	// `#fragmento` não é parâmetro: sem o corte ele grudava no último valor (`order=X#y`).
+	for (const [key, value] of new URLSearchParams(String(params || '').split('#')[0]).entries()) {
 		if (key === 'filter' || key === 'filters') {
 			for (const [facet, values] of Object.entries(jsonFilters(value))) {
 				for (const item of [].concat(values)) {
@@ -51,6 +52,11 @@ export const siteListingQuery = params => {
 
 // Abre `<origem do site>/<path>?<query>` na home do app.
 export const openAppSitePath = (path, params) => {
+	// Push com a URL inteira no `value` (`https://www.loja.com.br/corrida`): mesma regra do link http.
+	if (/^https?:\/\//i.test(String(path || ''))) {
+		const query = siteListingQuery(params)
+		return resolveDeeplinkToAppSitePage(`${path}${query ? `?${query}` : ''}`)
+	}
 	const origin = siteOrigin()
 	const cleanPath = String(path || '')
 		.split('#')[0]

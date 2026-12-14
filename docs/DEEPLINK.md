@@ -108,10 +108,11 @@ A origem vem de `providerInfo.host` (ou `domain`). A home recebe `initParams.dee
 | `app://category/<path>?filters={"cor":"preta"}&order=OrderByPriceASC` | `/<path>?filter.cor=preta&order=OrderByPriceASC` |
 | `app://landingpage/<nome>` | `/<nome>` |
 | `app://<path>` sem prefixo conhecido | `/<path>` |
-| push `action=category`, `value=<path>` | `/<path>` com a query e os parâmetros extras da push |
+| push `action=category`, `value=<path>` (ou a URL inteira do site) | `/<path>` com a query e os parâmetros extras da push |
 
 - `filter`/`filters` em JSON (formato da doc da Eitri) viram `filter.<chave>`; um valor em array repete a chave. `filter.<chave>`, `order`/`O`/`sort` e UTMs seguem como estão; `title` sai.
 - Continuam iguais: raiz, produto (`/p` e `product/...`), `deeplinkMap` (exceções como `forceWeb`, que segue antes), `collection`, `catalog`, `search`, `webview`, `home`, `cart` e `account`. Links de outros domínios seguem para o navegador.
+- `account/favorites`, `account/orderlist` e os demais `account/<tela>` da doc da Eitri vão para o app de conta com `route: <tela>`, como antes: o app traduz o nome para a view dele.
 - Quem decide a tela é o app: ordenação, filtros e páginas sem tela nativa dependem dele (no app da New Balance, `docs/deeplinks.md`).
 - Sem a chave, nenhum passo muda.
 

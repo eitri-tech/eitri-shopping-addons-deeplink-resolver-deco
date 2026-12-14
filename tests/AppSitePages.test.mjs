@@ -115,3 +115,33 @@ test("link só com query (sem path) não vira página", async () => {
   // nenhuma tela aberta: o pipeline segue e fecha o resolver (closeEitriApp)
   assert.deepEqual(calls, [["noop"]]);
 });
+
+test("fragmento (#) do link por esquema não gruda no último parâmetro", async () => {
+  await resolveUriDeeplinkScheme("loja://category/corrida?order=OrderByPriceASC#topo");
+  assert.deepEqual(calls, [home("https://www.loja.com.br/corrida?order=OrderByPriceASC")]);
+});
+
+test("domínio sem www e caminho com caractere codificado chegam como vieram", () => {
+  assert.equal(resolveDeeplinkToAppSitePage("https://loja.com.br/t%C3%AAnis?utm_source=email"), true);
+  assert.deepEqual(calls, [home("https://loja.com.br/t%C3%AAnis?utm_source=email")]);
+});
+
+test("push category com a URL inteira do site no value", () => {
+  deeplinkActionsExecutor({ action: "category", value: "https://www.loja.com.br/corrida&order=OrderByPriceASC" });
+  assert.deepEqual(calls, [home("https://www.loja.com.br/corrida?order=OrderByPriceASC")]);
+});
+
+test("push category com URL de outro domínio segue o fluxo antigo", () => {
+  deeplinkActionsExecutor({ action: "category", value: "https://instagram.com/loja", title: "x" });
+  assert.deepEqual(calls, [["navigateToCategory", "https://instagram.com/loja", "x"]]);
+});
+
+test("account/favorites (doc da Eitri) segue para o app de conta, com ou sem sitePages", async () => {
+  await resolveUriDeeplinkScheme("loja://account/favorites");
+  globalThis.__stubs.configs = { providerInfo: APP_MODE.providerInfo };
+  await resolveUriDeeplinkScheme("loja://account/favorites?utm_source=push");
+  assert.deepEqual(calls, [
+    ["openEitriApp", "account", { route: "favorites" }],
+    ["openEitriApp", "account", { utm_source: "push", route: "favorites" }],
+  ]);
+});

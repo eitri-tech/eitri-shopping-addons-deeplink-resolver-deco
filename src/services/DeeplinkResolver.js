@@ -11,6 +11,7 @@ import {
 } from './NavigationService'
 import { delay } from './UtilService'
 import { resolveDeeplinkFromSitePages } from './SitePageResolver'
+import { resolveDeeplinkToAppSitePage } from './AppSitePages'
 
 const resolveDeeplinkRoot = deeplink => {
 	console.log('resolveDeeplinkRoot')
@@ -55,6 +56,10 @@ const resolveDeeplinkToProductCatalog = deeplink => {
 	deeplink = deeplink.replace(/^https?:\/\//, "").replace(/^www\./, "")
 	const host = App?.configs?.providerInfo?.host || App?.configs?.providerInfo?.domain // domain is deprecated
 	const domain = host?.replace(/^https?:\/\//, "")?.replace(/^www\./, "")?.replace(/\/$/, "")
+
+	// Links de outro domínio (instagram.com, um parceiro) não são vitrines da loja: seguem para o navegador.
+	const linkHost = deeplink.split(/[/?#]/)[0].toLowerCase()
+	if (linkHost.includes('.') && (!domain || linkHost !== domain.toLowerCase())) return false
 
 	const [baseUrl, queryParams] = deeplink.split('?')
 
@@ -227,6 +232,7 @@ export const resolveDeeplinkPath = async deeplink => {
 		resolveDeeplinkRoot,
 		resolveDeeplinkToProduct,
 		resolveDeeplinkFromRemoteConfig,
+		resolveDeeplinkToAppSitePage,
 		resolveDeeplinkFromSitePages,
 		resolveDeeplinkLandingPage,
 		resolveDeeplinkToProductCatalog,

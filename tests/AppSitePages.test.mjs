@@ -1,5 +1,5 @@
 // node --test tests/*.test.mjs
-// Modo `deeplinkResolver.sitePages: "app"`: links do site e de esquema viram a URL do site na home.
+// Modo `"sitePages": { "enabled": true }`: links do site e de esquema viram a URL do site na home.
 import { registerHooks } from "node:module";
 import { beforeEach, test } from "node:test";
 import assert from "node:assert/strict";
@@ -37,7 +37,8 @@ const { resolveDeeplinkToAppSitePage, siteListingQuery } = await import(new URL(
 const { deeplinkActionsExecutor } = await import(new URL("NotificationDeepLinkService.js", root).href);
 
 const APP_MODE = {
-  deeplinkResolver: { slug: "eitri-shopping-addons-deeplink-resolver-deco", sitePages: "app" },
+  deeplinkResolver: { slug: "deeplink-resolver" },
+  sitePages: { enabled: true },
   providerInfo: { host: "https://www.loja.com.br" },
 };
 const home = (deeplink) => ["openEitriApp", "home", { deeplink }];
@@ -61,7 +62,21 @@ test("link de outro domínio segue o pipeline", () => {
   assert.deepEqual(calls, []);
 });
 
-test("sem sitePages: app nada muda", () => {
+test("formato anterior deeplinkResolver.sitePages: \"app\" segue aceito", () => {
+  globalThis.__stubs.configs = {
+    deeplinkResolver: { slug: "deeplink-resolver", sitePages: "app" },
+    providerInfo: APP_MODE.providerInfo,
+  };
+  assert.equal(resolveDeeplinkToAppSitePage("https://www.loja.com.br/lancamentos"), true);
+  assert.deepEqual(calls, [home("https://www.loja.com.br/lancamentos")]);
+});
+
+test("sitePages.enabled false nada muda", () => {
+  globalThis.__stubs.configs = { ...APP_MODE, sitePages: { enabled: false } };
+  assert.equal(resolveDeeplinkToAppSitePage("https://www.loja.com.br/lancamentos"), false);
+});
+
+test("sem sitePages nada muda", () => {
   globalThis.__stubs.configs = { providerInfo: APP_MODE.providerInfo };
   assert.equal(resolveDeeplinkToAppSitePage("https://www.loja.com.br/lancamentos"), false);
   deeplinkActionsExecutor({ action: "category", value: "corrida", title: "Corrida" });

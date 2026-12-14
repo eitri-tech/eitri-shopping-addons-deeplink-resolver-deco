@@ -87,18 +87,18 @@ Abrir o app de carrinho com um orderForm (carrinho compartilhado do Sales App, `
 { "type": "cart", "orderFormId": "e00c1ee2d94a4bad9ef19d03f1444b47" }
 ```
 
-## Apps que renderizam as páginas do site (`sitePages: "app"`)
+## Apps que renderizam as páginas do site (`sitePages`)
 
 Em apps Deco v8 a home lê a release do Studio e abre qualquer path do site: página, PDP, busca, conta, carrinho ou, sem tela equivalente, o navegador in-app. Para esses apps o resolver não precisa descobrir a vitrine nem consultar a Lambda: entrega a URL do site para a home.
 
 ```json
 {
-  "deeplinkResolver": {
-    "slug": "eitri-shopping-addons-deeplink-resolver-deco",
-    "sitePages": "app"
-  }
+  "deeplinkResolver": { "slug": "deeplink-resolver" },
+  "sitePages": { "enabled": true }
 }
 ```
+
+Mesmo formato dos outros recursos opcionais dos resolvers (como o `awin`): o `deeplinkResolver` fica só com o `slug` e o recurso ganha uma entrada própria na raiz. O formato anterior, `"deeplinkResolver": { "sitePages": "app" }`, continua aceito.
 
 A origem vem de `providerInfo.host` (ou `domain`). A home recebe `initParams.deeplink` com a URL completa, como numa entrada do `deeplinkMap` sem params.
 
@@ -114,7 +114,7 @@ A origem vem de `providerInfo.host` (ou `domain`). A home recebe `initParams.dee
 - Continuam iguais: raiz, produto (`/p` e `product/...`), `deeplinkMap` (exceções como `forceWeb`, que segue antes), `collection`, `catalog`, `search`, `webview`, `home`, `cart` e `account`. Links de outros domínios seguem para o navegador.
 - `account/favorites`, `account/orderlist` e os demais `account/<tela>` da doc da Eitri vão para o app de conta com `route: <tela>`, como antes: o app traduz o nome para a view dele.
 - Quem decide a tela é o app: ordenação, filtros e páginas sem tela nativa dependem dele (no app da New Balance, `docs/deeplinks.md`).
-- Sem a chave, nenhum passo muda.
+- Sem a entrada (ou com `"enabled": false`), nenhum passo muda.
 
 ## Testes
 

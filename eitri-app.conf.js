@@ -7,7 +7,7 @@ module.exports = {
   "eitri-commons": "2.2.1",
   version: "1.7.0",
   messageVersion:
-    "feat: sitePages \"app\" entrega a URL do site para a home dos apps que renderizam as páginas do site",
+    "feat: sitePages.enabled entrega a URL do site para a home dos apps que renderizam as páginas do site",
   id: "b0119535-e179-4459-aca0-4d49c4aa7661",
   "eitri-app-dependencies": {
     "eitri-shopping-vtex-shared": {

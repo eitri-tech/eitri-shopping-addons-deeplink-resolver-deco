@@ -2,10 +2,14 @@ import { App } from 'eitri-shopping-vtex-shared'
 import { openEitriApp } from './NavigationService'
 
 // Apps que renderizam as páginas do próprio site (Deco v8: a home do app lê a release do Studio e
-// abre qualquer path do site). Com `deeplinkResolver.sitePages: "app"` na remote config, o resolver
-// não tenta adivinhar a vitrine: entrega a URL do site para a home (`initParams.deeplink`), que já
-// sabe abrir página, PDP, busca, conta, carrinho ou navegador. Sem a chave nada muda.
-export const appRendersSitePages = () => App?.configs?.deeplinkResolver?.sitePages === 'app'
+// abre qualquer path do site). Com `"sitePages": { "enabled": true }` na remote config (mesmo formato
+// do `awin`), o resolver não tenta adivinhar a vitrine: entrega a URL do site para a home
+// (`initParams.deeplink`), que já sabe abrir página, PDP, busca, conta, carrinho ou navegador.
+// `deeplinkResolver.sitePages: "app"` (formato da 1.7.0 em review) segue aceito. Sem a chave nada muda.
+export const appRendersSitePages = () => {
+	const configs = App?.configs
+	return configs?.sitePages?.enabled === true || configs?.deeplinkResolver?.sitePages === 'app'
+}
 
 const siteOrigin = () => {
 	const host = App?.configs?.providerInfo?.host || App?.configs?.providerInfo?.domain

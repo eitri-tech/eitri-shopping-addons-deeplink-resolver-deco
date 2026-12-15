@@ -1,6 +1,6 @@
 import Eitri from 'eitri-bifrost'
 import { App, Vtex } from 'eitri-shopping-vtex-shared'
-import { deeplinkActionsExecutor } from '../services/NotificationDeepLinkService'
+import { deeplinkActionsExecutor, pushActionContent } from '../services/NotificationDeepLinkService'
 import { resolveDeeplinkPath } from '../services/DeeplinkResolver'
 import { resolveUriDeeplinkScheme } from '../services/UriDeeplinkSchemeResolver'
 import { closeEitriApp } from '@/services/NavigationService'
@@ -59,24 +59,6 @@ export default function Home(props) {
 		if (params) await saveUtmParams(params)
 	}
 
-	function processParams(input) {
-		const { action, value, title, utm, ...others } = input
-
-		// Concatena os outros parâmetros com &
-		const additionalParams = Object.entries(others)
-			.map(([key, val]) => `${encodeURIComponent(key)}=${encodeURIComponent(val)}`)
-			.join('&')
-
-		const finalValue = additionalParams ? `${value}&${additionalParams}` : value
-
-		return {
-			...(action && { action }),
-			value: finalValue,
-			...(utm && { utm }),
-			...(title && { title })
-		}
-	}
-
 	const processStartParams = async startParams => {
 		try {
 			const { action, value, title, deeplink } = startParams
@@ -97,13 +79,7 @@ export default function Home(props) {
 			if (action && value) {
 				await resolveDeeplinkUtmParams(startParams)
 
-				let processedParameters = processParams(startParams)
-
-				deeplinkActionsExecutor({
-					action: processedParameters.action,
-					value: processedParameters.value,
-					title: processedParameters.title || ''
-				})
+				deeplinkActionsExecutor(pushActionContent(startParams))
 			}
 
 			closeEitriApp()

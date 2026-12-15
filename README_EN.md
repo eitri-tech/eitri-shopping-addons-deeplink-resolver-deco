@@ -14,6 +14,8 @@ You can also create a copy of the Deeplink Resolver in your application to furth
 
 To know more about supported deeplinks go to [our deeplink documentation](https://docs.eitri.tech/en/eitri-shopping/deeplinks/).
 
+For VTEX stores whose site runs on Deco, the formats this addon accepts (app scheme and site URL), its configuration and known limits are in [Deeplinks em lojas VTEX + Deco](docs/DEEPLINKS_VTEX_DECO.md) (Portuguese).
+
 ### Enabling the Default Deeplink Resolver (For Vtex)
 
 To enable the deeplink resolver with default behaviors, follow these steps:

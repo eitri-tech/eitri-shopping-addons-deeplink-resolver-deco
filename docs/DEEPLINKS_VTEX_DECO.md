@@ -24,6 +24,8 @@ Onde:
 
 Parâmetros `utm_*` (e `utmi_*`) em qualquer deeplink são gravados no carrinho da VTEX (`marketingData`), com regra de último clique.
 
+> ATENÇÃO: na URL do site, as UTMs vão antes do `#`: `/account?utm_source=x#/orders`. O que vem depois do `#` não chega ao site, então quem abre sem o app perde a atribuição.
+
 ## Ações suportadas
 
 O addon decide o destino e entrega os parâmetros ao Eitri-App da tela. Detalhes que dependem do app (nomes das telas da conta, apelidos aceitos, comportamento sem login) devem ser confirmados com o time de desenvolvimento da loja.
@@ -54,7 +56,7 @@ Exemplos:
 
 `prefixo`://category/`caminho_da_pagina`?filter=`filtros`&order=`ordenação`
 ou
-https://`dominio_da_loja`/`caminho_da_pagina`?filter.`chave`=`valor`&order=`ordenação`
+https://`dominio_da_loja`/`caminho_da_pagina`?`filtros_do_site`&sort=`ordenação_do_site`
 
 Onde:
 
@@ -63,7 +65,16 @@ Onde:
 `filtros` (opcional) = filtros em JSON para considerar na exibição da vitrine
 `ordenação` (opcional) = ordem para exibição dos itens (veja [Opções de ordenação](#opções-de-ordenação))
 
-> ATENÇÃO: no prefixo, faça uri encode nos filtros. Exemplo: `{"cor": "preta"}` deve ser enviado como `%7B%22cor%22%3A%20%22preta%22%7D`. Na URL do site, use a convenção do site: um `filter.<chave>=<valor>` por filtro.
+> ATENÇÃO: no prefixo, faça uri encode nos filtros. Exemplo: `{"cor": "preta"}` deve ser enviado como `%7B%22cor%22%3A%20%22preta%22%7D`.
+
+> ATENÇÃO: na URL do site, use os parâmetros que o próprio site lê, senão quem abre sem o app vê a vitrine sem filtro e sem ordenação. O jeito seguro é aplicar o filtro e a ordenação no site e copiar a URL. Referência:
+>
+> | Site | Filtro | Ordenação |
+> |---|---|---|
+> | Deco com loaders VTEX Intelligent Search (Fresh) | `filter.<chave>=<valor>` | `sort=price:asc` |
+> | Deco + FastStore | `<chave>=<valor>&facets=<chave>` | `sort=price_asc` |
+>
+> `order=` e `O=` não são lidos pelo site; use só no prefixo. O formato do site com `facets=` depende de o app abrir a página do site (`sitePages`); confirme com o time do app.
 
 > INFO: o addon também aceita `prefixo://catalog/<chave>/<valor>/...` para abrir uma vitrine pelas facets do Intelligent Search, com `title`, `order` e `filter.<chave>` opcionais.
 
@@ -72,7 +83,8 @@ Exemplos:
 - `myapp://category/female/jeans`
 - `myapp://category/kids/clothes?filter=%7B%22cor%22%3A%20%22preta%22%7D&order=OrderByPriceASC`
 - `https://www.mywebsite.com.br/lancamentos`
-- `https://www.mywebsite.com.br/female/jeans?filter.tamanho=38&order=OrderByPriceASC`
+- `https://www.mywebsite.com.br/female/jeans?filter.tamanho=38&sort=price:asc` (Deco com Intelligent Search)
+- `https://www.mywebsite.com.br/female/jeans?tamanho=38&facets=tamanho&sort=price_asc` (Deco + FastStore)
 
 ### Abrir Busca
 
@@ -102,6 +114,8 @@ Exemplos:
 `prefixo`://cart/`cart_id`
 ou
 https://`dominio_da_loja`/checkout/#/cart
+ou
+https://`dominio_da_loja`/checkout/?orderFormId=`cart_id`
 
 Onde:
 
@@ -110,13 +124,16 @@ Onde:
 
 > ATENÇÃO: ao usar um `cart_id`, o carrinho atual do usuário é substituído pelo carrinho aberto, SOBRESCREVENDO os itens anteriores.
 
-> INFO: o carrinho compartilhado do Sales App (`/api/io/_v/share/<código>`) só abre no app com o `pageResolverUrl` configurado. Sem ele, abre no navegador do app.
+> INFO: `/checkout/?orderFormId=` (link de recuperação de carrinho da VTEX) precisa do addon 1.7.0 ou maior: antes dele a URL do site perde a query. Sem `sitePages`, `/checkout` também precisa de uma entrada no `deeplinkMap` (veja [Configuração](#configuração)).
+
+> INFO: o carrinho compartilhado do Sales App (`/api/io/_v/share/<código>`) só abre no app com o `pageResolverUrl` configurado, e com `sitePages` ligado o `pageResolverUrl` não é consultado, então esse link precisa de outro tratamento no app. No iOS, o `apple-app-site-association` também precisa liberar `/api/io/_v/share/*` antes da exclusão de `/api/*`.
 
 Exemplos:
 
 - `myapp://cart`
 - `myapp://cart/0123456789abcdef0123456789abcdef`
 - `https://www.mywebsite.com.br/checkout/#/cart`
+- `https://www.mywebsite.com.br/checkout/?orderFormId=0123456789abcdef0123456789abcdef`
 
 ### Abrir Perfil
 
@@ -256,7 +273,7 @@ Exemplos:
 
 ### Opções de ordenação
 
-Valores aceitos em `order` (prefixo e URL do site) e em `sort` (URL do site):
+Valores aceitos em `order` no prefixo. Na URL do site, use `sort` com o valor que o site usa (veja [Abrir Vitrine](#abrir-vitrine-plp)), por exemplo `price_asc` ou `price:asc` para preço mais baixo primeiro:
 
 OrderByScoreDESC: Melhor pontuação primeiro
 OrderByPriceDESC: Preço mais ALTO primeiro
@@ -284,6 +301,8 @@ O deeplink vai no campo `deeplink` dos dados da notificação, com o prefixo ou 
 
 Formato alternativo, por ação (sem `deeplink`): `action` (`product`, `category`, `collection`, `search` ou `brand`), `value` e, opcional, `title`. Chaves `utm_*` nos dados do push também são gravadas.
 
+> ATENÇÃO: até a correção de [#17](https://github.com/eitri-tech/eitri-shopping-addons-deeplink-resolver-deco/pull/17) estar publicada, as chaves extras do push entram no `value`: o exemplo abaixo busca `shirts&utm_source=push`. Até lá, prefira o campo `deeplink` com as UTMs na URL.
+
 ```json
 {
   "data": {
@@ -307,6 +326,7 @@ O addon lê a configuração remota do ambiente (Console Eitri > Aplicativos > s
   "deeplink": {
     "deeplinkMap": [
       { "path": ["/login", "/account"], "slug": "account", "params": {} },
+      { "path": ["/checkout"], "slug": "cart", "params": {} },
       { "path": ["/s?"], "slug": "home", "params": { "route": "Search" } },
       { "path": ["/nossas-lojas"], "forceWeb": true }
     ]
@@ -332,6 +352,8 @@ Regras por trecho de URL, avaliadas antes das regras padrão:
 `slug` = Eitri-App a abrir, que recebe a URL em `deeplink` mais os `params`
 `forceWeb` = `true` abre a própria URL no browser; uma URL abre essa URL
 
+> ATENÇÃO: sem `sitePages`, a URL do site de carrinho (`/checkout`), conta (`/account`) e favoritos (`/wishlist`) só abre a tela certa com uma entrada no `deeplinkMap`. Sem ela, o caminho vira uma vitrine de categoria vazia. Os nomes das telas de conta (favoritos, pedidos) variam por app: confirme com o time do app.
+
 > ATENÇÃO: a alteração da configuração remota vale na hora. Valide o JSON antes de salvar e teste no ambiente de desenvolvimento antes de produção.
 
 ## App Links e Universal Links
@@ -341,7 +363,16 @@ Para a URL do site abrir o app, o domínio da loja precisa publicar:
 - Android: `https://<dominio_da_loja>/.well-known/assetlinks.json`, com o pacote e a impressão SHA-256 do certificado de cada build que deve abrir o link.
 - iOS: `https://<dominio_da_loja>/.well-known/apple-app-site-association`, com o app ID e os caminhos.
 
-A Eitri fornece o conteúdo. Em lojas Deco os arquivos são servidos pelo próprio site.
+A Eitri fornece o conteúdo. Em lojas VTEX o caminho `/.well-known/` costuma ser respondido pela VTEX, não pelo site da Deco: confira quem responde antes de publicar.
+
+Checklist:
+
+- Os dois arquivos respondem `200` com `Content-Type: application/json`, sem redirecionamento. Isso vale para cada domínio associado ao app: se o domínio sem `www` redireciona para o `www`, links sem `www` não abrem o app. Use sempre o domínio que responde `200` nos links.
+- No Android, a SHA-256 publicada deve ser a da chave de assinatura do Google Play (Play Console > Integridade do app > Assinatura de apps), não a da chave de upload.
+- No Android, os caminhos que abrem o app vêm do manifesto do app, não do `assetlinks.json`: excluir um caminho (por exemplo `/checkout`) é no build nativo.
+- No iOS, as regras do `apple-app-site-association` valem na ordem: a primeira que casa decide. Uma liberação (por exemplo `{ "/": "/checkout/", "#": "/cart*" }`) precisa vir antes da exclusão do caminho.
+- Links de e-mail com rastreamento de clique passam por outro domínio antes de chegar ao site e podem abrir o browser em vez do app.
+- Um push com `deeplink` não depende desses arquivos: o app recebe o link direto.
 
 ## Ordem de resolução
 
@@ -371,4 +402,5 @@ Prefixo (`prefixo://...`):
 
 - Até a versão 1.7.0 estar publicada no ambiente, URL do site com `filter.<chave>=` abre uma vitrine só com esses filtros, e as demais URLs do site perdem a query (ordenação e `orderFormId`). As UTMs são gravadas antes, então a atribuição continua certa.
 - Não há deeplink para o detalhe de um pedido específico.
+- Até a correção de [#16](https://github.com/eitri-tech/eitri-shopping-addons-deeplink-resolver-deco/pull/16) estar publicada, só `montecarlo.com.br` é tratado como domínio interno na atribuição: em outras lojas, um link aberto a partir do próprio site troca a campanha guardada pela origem do site.
 - O build de desenvolvimento do Android costuma ter outro pacote e outro certificado. Enquanto ele não estiver no `assetlinks.json` do site, links `https://` abrem o browser nesse build.

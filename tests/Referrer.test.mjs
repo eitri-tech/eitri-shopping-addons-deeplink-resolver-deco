@@ -17,11 +17,23 @@ test("referrer do app do Google (android-app://) vira a URL web", () => {
   assert.equal(normalizeReferrer(null), null);
 });
 
+const storeHost = "www.montecarlo.com.br";
+
 test("origem interna, de app sem URL web ou vazia não grava nada", () => {
   for (const referrer of ["https://www.montecarlo.com.br/", "android-app://com.android.chrome", "", null]) {
-    assert.equal(nextUtmParams({ queryString: "", referrer }), null, String(referrer));
+    assert.equal(nextUtmParams({ queryString: "", referrer, storeHost }), null, String(referrer));
   }
-  assert.equal(isExternalOrigin("https://evilmontecarlo.com.br/"), true);
+  assert.equal(isExternalOrigin("https://evilmontecarlo.com.br/", storeHost), true);
+});
+
+test("domínio interno vem do providerInfo.host da loja, não fixo", () => {
+  const nb = "https://www.newbalance.com.br";
+  assert.equal(isExternalOrigin("https://www.newbalance.com.br/tenis", nb), false);
+  assert.equal(isExternalOrigin("https://secure.newbalance.com.br/checkout", "newbalance.com.br"), false);
+  assert.equal(isExternalOrigin("https://www.montecarlo.com.br/", nb), true);
+  assert.equal(isExternalOrigin("https://www.newbalance.com.br/", undefined), true);
+  const stored = { utm_source: "push_app" };
+  assert.equal(nextUtmParams({ queryString: "", referrer: "https://www.newbalance.com.br/", stored, storeHost: nb }), null);
 });
 
 const cleared = { utm_source: null, utm_medium: null, utm_campaign: null };
@@ -64,8 +76,8 @@ test("link com UTM igual ao guardado regrava (renova a janela)", () => {
 test("direta ou link interno não apaga nem renova a campanha guardada", () => {
   const stored = { utm_source: "push_app", utm_medium: "salesforce" };
   for (const referrer of [null, "", "https://www.montecarlo.com.br/aneis"]) {
-    assert.equal(nextUtmParams({ queryString: "", referrer, stored }), null, String(referrer));
-    assert.equal(nextUtmParams({ queryString: "srsltid=abc&sort=price", referrer, stored }), null, String(referrer));
+    assert.equal(nextUtmParams({ queryString: "", referrer, stored, storeHost }), null, String(referrer));
+    assert.equal(nextUtmParams({ queryString: "srsltid=abc&sort=price", referrer, stored, storeHost }), null, String(referrer));
   }
 });
 

@@ -127,8 +127,9 @@ export default function Home(props) {
 
 	const resolveUtmParams = async queryParams => {
 		const [referrer, stored] = await Promise.all([getDeeplinkReferrer(), Vtex.customer.getUtmParams()])
-		const params = nextUtmParams({ queryString: queryParams, referrer, stored: stored || {} })
-		const campaign = organicCampaignDetails({ queryString: queryParams, referrer })
+		const storeHost = App?.configs?.providerInfo?.host || App?.configs?.providerInfo?.domain
+		const params = nextUtmParams({ queryString: queryParams, referrer, stored: stored || {}, storeHost })
+		const campaign = organicCampaignDetails({ queryString: queryParams, referrer, storeHost })
 		let saved = false
 		try {
 			if (params) saved = Boolean(await saveUtmParams(params))

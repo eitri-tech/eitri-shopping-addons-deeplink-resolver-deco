@@ -37,8 +37,9 @@ test("entrada com campanha não manda nada (o Firebase já atribui pelo link)", 
 
 test("sem origem externa não manda nada", () => {
   for (const referrer of ["https://www.montecarlo.com.br/", "android-app://com.android.chrome", "", null, undefined]) {
-    assert.equal(organicCampaignDetails({ queryString: "", referrer }), null, String(referrer));
+    assert.equal(organicCampaignDetails({ queryString: "", referrer, storeHost: "www.montecarlo.com.br" }), null, String(referrer));
   }
+  assert.equal(organicCampaignDetails({ referrer: "https://www.newbalance.com.br/", storeHost: "www.newbalance.com.br" }), null);
 });
 
 test("domínio parecido com buscador não é tratado como buscador", () => {

@@ -34,7 +34,8 @@ export const extractUtmParams = queryString => {
 // entrada nova substitui a anterior. Entrada = link com utm_source, gclid ou
 // gbraid, ou referrer externo (Google orgânico, Instagram...). Abertura direta
 // ou link interno não apaga o que está guardado.
-// - origem só vale http(s) externa; montecarlo.com.br e subdomínios são internos;
+// - origem só vale http(s) externa; o domínio da loja (providerInfo.host, sem
+//   www.) e os subdomínios dele são internos;
 // - utmi_part = referrer desta entrada (ou null);
 // - utm_source/medium/campaign que a entrada não traz vão como null explícito:
 //   o vtex-shared monta o marketingData com {...Vtex.configs.segments, ...UTMs
@@ -51,11 +52,21 @@ const CAMPAIGN_ENTRY_KEYS = ['utm_source', 'gclid', 'gbraid']
 const CAMPAIGN_KEYS = ['utm_source', 'utm_medium', 'utm_campaign']
 const CLEARED_CAMPAIGN = Object.fromEntries(CAMPAIGN_KEYS.map(key => [key, null]))
 
-export const isExternalOrigin = url => {
+// `www.loja.com.br`, `https://www.loja.com.br/` → `loja.com.br`.
+const storeDomain = storeHost =>
+	String(storeHost || '')
+		.trim()
+		.replace(/^https?:\/\//i, '')
+		.replace(/^www\./i, '')
+		.split(/[/?#:]/)[0]
+		.toLowerCase()
+
+export const isExternalOrigin = (url, storeHost) => {
 	if (!url) return false
 	try {
 		const { protocol, hostname } = new URL(url)
-		const isInternal = hostname === 'montecarlo.com.br' || hostname.endsWith('.montecarlo.com.br')
+		const domain = storeDomain(storeHost)
+		const isInternal = Boolean(domain) && (hostname === domain || hostname.endsWith(`.${domain}`))
 		return (protocol === 'http:' || protocol === 'https:') && !isInternal
 	} catch (_e) {
 		return false
@@ -85,12 +96,12 @@ const isAlreadyStored = (next, stored) =>
 	!Object.entries(stored).some(([key, value]) => !STORED_KEYS.includes(key) && value)
 
 // Devolve o que salvar no storage de UTMs, ou null quando nada muda.
-export const nextUtmParams = ({ queryString, referrer, stored = {} }) => {
+export const nextUtmParams = ({ queryString, referrer, stored = {}, storeHost }) => {
 	const utm = extractUtmParams(queryString)
 	const params = new URLSearchParams((queryString || '').split('#')[0])
 	const isCampaignEntry = CAMPAIGN_ENTRY_KEYS.some(key => params.get(key))
 	const origin = normalizeReferrer(referrer)
-	const externalOrigin = isExternalOrigin(origin) ? origin : null
+	const externalOrigin = isExternalOrigin(origin, storeHost) ? origin : null
 	const hasUtm = Object.keys(utm).length > 0
 
 	if (isCampaignEntry || externalOrigin) {
@@ -131,13 +142,13 @@ const SEARCH_ENGINES = [
 	['brave', /^search\.brave\.com$/]
 ]
 
-export const organicCampaignDetails = ({ queryString, referrer }) => {
+export const organicCampaignDetails = ({ queryString, referrer, storeHost }) => {
 	const params = new URLSearchParams((queryString || '').split('#')[0])
 	const hasCampaign = CAMPAIGN_ENTRY_KEYS.some(key => params.get(key)) || Object.keys(extractUtmParams(queryString)).length > 0
 	if (hasCampaign) return null
 
 	const origin = normalizeReferrer(referrer)
-	if (!isExternalOrigin(origin)) return null
+	if (!isExternalOrigin(origin, storeHost)) return null
 
 	const hostname = new URL(origin).hostname.toLowerCase()
 	const engine = SEARCH_ENGINES.find(([, pattern]) => pattern.test(hostname))
